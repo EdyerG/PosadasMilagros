@@ -1,0 +1,1332 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Posadas Señor de Los Milagros</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Playfair+Display:wght@700&display=swap" rel="stylesheet">
+  <style>
+    /* Tipografía base y fondo cálido festivo adaptable a pantallas móviles */
+    body {
+      font-family: 'Inter', sans-serif;
+      background-color: #faf7f2;
+      color: #1f2937;
+      -webkit-tap-highlight-color: transparent;
+      overflow-x: hidden;
+    }
+    .font-festive {
+      font-family: 'Playfair Display', serif;
+    }
+    @keyframes pulseSoft {
+      0%, 100% { transform: scale(1); }
+      50% { transform: scale(1.015); }
+    }
+    .animate-pulse-soft {
+      animation: pulseSoft 2.2s infinite;
+    }
+  </style>
+</head>
+<body class="min-h-screen pb-28 bg-gradient-to-b from-amber-50/70 via-stone-50 to-red-50/40">
+
+  <!-- Encabezado principal fijo para celular -->
+  <header class="bg-gradient-to-r from-red-800 via-red-700 to-emerald-900 text-white shadow-lg sticky top-0 z-30 rounded-b-3xl">
+    <div class="max-w-lg mx-auto px-4 pt-4 pb-4">
+      <div class="flex items-start justify-between gap-2">
+        <div class="min-w-0">
+          <div class="text-amber-300 text-[11px] font-bold uppercase tracking-wider">
+            Villancicos • 15 al 23 de Diciembre
+          </div>
+          <h1 class="font-festive text-xl sm:text-2xl font-bold leading-tight text-white mt-0.5 truncate">
+            Posadas Señor de Los Milagros
+          </h1>
+        </div>
+        <div class="flex items-center gap-1.5 shrink-0">
+          <button id="btnDownloadSharedList" type="button" title="Descargar lista compartible (sin teléfonos, con dirección)"
+            class="bg-white/15 hover:bg-white/25 active:scale-95 transition text-white px-2.5 py-2 rounded-2xl flex items-center gap-1 text-xs font-semibold border border-white/20">
+            <svg class="w-4 h-4 text-amber-300" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4"/>
+            </svg>
+            <span>Lista</span>
+          </button>
+          <button id="btnShareWhatsAppImage" type="button" title="Generar imagen PNG para WhatsApp"
+            class="bg-emerald-600 hover:bg-emerald-500 active:scale-95 transition text-white px-3 py-2 rounded-2xl flex items-center gap-1 text-xs font-bold shadow-sm">
+            <span>Imagen WA</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- Indicadores clave de casas, cantidad de gente y cupos libres -->
+      <div class="grid grid-cols-3 gap-2 mt-3.5">
+        <div class="bg-white/10 backdrop-blur-md rounded-2xl p-2.5 border border-white/15 text-center">
+          <div id="kpiTotalCasas" class="text-xl font-extrabold text-white">0</div>
+          <div class="text-[11px] text-amber-200 font-medium">Casas / Familias</div>
+        </div>
+        <div class="bg-white/10 backdrop-blur-md rounded-2xl p-2.5 border border-white/15 text-center">
+          <div id="kpiTotalGente" class="text-xl font-extrabold text-amber-300">0</div>
+          <div class="text-[11px] text-amber-100 font-medium">Cantidad Gente</div>
+        </div>
+        <div class="bg-white/10 backdrop-blur-md rounded-2xl p-2.5 border border-white/15 text-center">
+          <div id="kpiCuposLibres" class="text-xl font-extrabold text-emerald-300">0</div>
+          <div class="text-[11px] text-emerald-100 font-medium">Cupos Libres</div>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <main class="max-w-lg mx-auto px-4 pt-4 space-y-4">
+
+    <!-- Barra de persistencia local y tope diario -->
+    <div class="flex items-center justify-between text-xs px-3 py-2 rounded-2xl bg-white shadow-xs border border-stone-200/80 text-stone-600">
+      <div class="flex items-center gap-2">
+        <span class="w-2 h-2 rounded-full bg-emerald-500"></span>
+        <span id="syncText">Guardado local activo</span>
+      </div>
+      <span class="font-bold text-red-700">Máx. 5 casas/día</span>
+    </div>
+
+    <!-- Alerta de tope diario alcanzado (5/5 casas) -->
+    <div id="dailyCapAlertBanner" class="hidden bg-red-600 text-white rounded-2xl p-3.5 shadow-md border-2 border-red-300 animate-pulse-soft">
+      <div class="flex items-start gap-2.5">
+        <span class="text-lg font-extrabold leading-none">!</span>
+        <div class="flex-1">
+          <h3 class="font-bold text-xs uppercase tracking-wider">Alerta: Tope Diario Alcanzado (5/5 Casas)</h3>
+          <p id="dailyCapAlertMsg" class="text-xs text-red-100 mt-0.5"></p>
+        </div>
+      </div>
+    </div>
+
+    <!-- Panel tipo calendario del 15 al 23 de diciembre -->
+    <section class="bg-white rounded-3xl p-3.5 border border-stone-200/90 shadow-xs space-y-3">
+      <div class="flex items-center justify-between gap-2">
+        <div>
+          <h2 class="text-xs font-extrabold uppercase tracking-wider text-stone-700">
+            Calendario de Disponibilidad • 15–23 Dic
+          </h2>
+          <p id="availabilitySummaryText" class="text-[11px] text-stone-500 mt-0.5">
+            Toca un día para ver cupos libres, ordenar visitas o compartir.
+          </p>
+        </div>
+        <button id="btnResetFilter" type="button"
+          class="hidden text-xs font-bold text-red-700 bg-red-50 hover:bg-red-100 px-2.5 py-1 rounded-xl transition shrink-0">
+          Ver todas
+        </button>
+      </div>
+
+      <!-- Filtros rápidos: Todas / Sin Fecha -->
+      <div class="grid grid-cols-2 gap-2">
+        <button type="button" data-filter="ALL"
+          class="filter-tab py-2 px-3 rounded-xl text-xs font-bold border transition bg-red-700 text-white border-red-700">
+          Todas (<span id="countAll">0</span>)
+        </button>
+        <button type="button" data-filter="UNASSIGNED"
+          class="filter-tab py-2 px-3 rounded-xl text-xs font-bold border transition bg-stone-50 text-stone-700 border-stone-200">
+          Sin Fecha (<span id="countUnassigned">0</span>)
+        </button>
+      </div>
+
+      <!-- Cuadrícula de los 9 días (15 al 23 de diciembre) -->
+      <div id="calendarGrid" class="grid grid-cols-3 gap-2"></div>
+
+      <!-- Leyenda de disponibilidad -->
+      <div class="flex items-center justify-between text-[10px] text-stone-500 pt-1 border-t border-stone-100 px-1">
+        <span class="flex items-center gap-1"><span class="w-2 h-2 rounded-full bg-emerald-500"></span> Disponible</span>
+        <span class="flex items-center gap-1"><span class="w-2 h-2 rounded-full bg-amber-500"></span> 1 cupo libre</span>
+        <span class="flex items-center gap-1"><span class="w-2 h-2 rounded-full bg-red-600"></span> Lleno (5/5)</span>
+      </div>
+    </section>
+
+    <!-- Buscador -->
+    <section class="relative">
+      <div class="relative flex items-center">
+        <svg class="w-4 h-4 text-stone-400 absolute left-3.5 pointer-events-none" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-4.35-4.35M17 11a6 6 0 11-12 0 6 6 0 0112 0z"/>
+        </svg>
+        <input id="searchInput" type="text" placeholder="Buscar familia, dirección o teléfono..."
+          class="w-full pl-10 pr-10 py-3 bg-white rounded-2xl border border-stone-200 shadow-xs text-sm focus:outline-none focus:ring-2 focus:ring-red-600" />
+        <button id="clearSearchBtn" type="button" class="hidden absolute right-3 text-stone-400 hover:text-stone-600 p-1 text-sm font-bold">
+          ✕
+        </button>
+      </div>
+    </section>
+
+    <!-- Encabezado de lista y acciones del día -->
+    <div class="flex items-center justify-between gap-2 pt-0.5">
+      <div class="min-w-0">
+        <h2 id="listHeading" class="text-sm font-extrabold text-stone-800 truncate">Todas las Familias y Casas</h2>
+        <p id="orderHintText" class="hidden text-[11px] text-emerald-800 font-semibold">
+          Usa ▲ y ▼ para ordenar las casas (1°, 2°, 3°...) en este día.
+        </p>
+      </div>
+      <div class="flex items-center gap-1.5 shrink-0">
+        <button id="btnAssignToDay" type="button"
+          class="hidden px-2.5 py-1.5 rounded-xl bg-red-700 hover:bg-red-800 text-white text-[11px] font-bold shadow-xs active:scale-95">
+          + Día
+        </button>
+        <button id="btnDayImageShare" type="button"
+          class="hidden px-2.5 py-1.5 rounded-xl bg-emerald-700 hover:bg-emerald-800 text-white text-[11px] font-bold shadow-xs active:scale-95">
+          Imagen Día
+        </button>
+        <span id="filteredCountBadge" class="text-xs font-bold px-2.5 py-1 rounded-full bg-stone-200/80 text-stone-700">0</span>
+      </div>
+    </div>
+
+    <!-- Listado de Casas / Familias -->
+    <section id="housesList" class="space-y-2.5"></section>
+
+    <!-- Botón para restaurar registros faltantes de la lista manuscrita -->
+    <div class="pt-3 pb-6 text-center">
+      <button id="btnRestoreInitial" type="button" class="text-xs text-stone-400 hover:text-red-700 underline transition">
+        Restaurar familias faltantes de la lista manuscrita
+      </button>
+    </div>
+
+  </main>
+
+  <!-- Botón flotante para registrar casa -->
+  <div class="fixed bottom-5 left-0 right-0 z-30 px-4 pointer-events-none">
+    <div class="max-w-lg mx-auto flex justify-end">
+      <button id="btnOpenAddModal" type="button"
+        class="pointer-events-auto bg-gradient-to-r from-red-700 to-red-600 hover:from-red-800 hover:to-red-700 active:scale-95 transition text-white font-bold px-5 py-3.5 rounded-full shadow-xl shadow-red-900/25 flex items-center gap-2 border-2 border-amber-300/60">
+        <span class="text-xl leading-none font-extrabold">+</span>
+        <span class="text-sm tracking-wide">Registrar Casa</span>
+      </button>
+    </div>
+  </div>
+
+  <!-- MODAL DE REGISTRO / EDICIÓN -->
+  <div id="formModal" class="fixed inset-0 z-50 hidden bg-black/60 backdrop-blur-xs flex items-end sm:items-center justify-center p-0 sm:p-4">
+    <div class="bg-white w-full max-w-lg rounded-t-3xl sm:rounded-3xl shadow-2xl overflow-hidden max-h-[92vh] flex flex-col">
+      <div class="bg-gradient-to-r from-red-800 to-emerald-900 px-5 py-4 text-white flex items-center justify-between">
+        <div>
+          <span class="text-[11px] uppercase tracking-wider text-amber-300 font-semibold">Posadas • 15 al 23 Dic</span>
+          <h3 id="modalTitle" class="text-lg font-bold">Registrar Casa / Familia</h3>
+        </div>
+        <button id="btnCloseModal" type="button" class="w-9 h-9 rounded-full bg-white/15 hover:bg-white/25 flex items-center justify-center text-white text-lg font-bold">
+          ✕
+        </button>
+      </div>
+
+      <form id="houseForm" class="p-5 space-y-3.5 overflow-y-auto">
+        <input type="hidden" id="entryId" />
+
+        <!-- Alerta de tope de 5 casas dentro del modal -->
+        <div id="modalCapWarning" class="hidden bg-red-50 border-2 border-red-500 rounded-2xl p-3 text-red-900">
+          <div class="flex items-start gap-2.5">
+            <span class="text-lg font-bold text-red-700">!</span>
+            <div class="flex-1 text-xs">
+              <p class="font-bold text-red-700 uppercase">Alerta: Día Lleno (5/5 Casas)</p>
+              <p id="modalCapWarningText" class="mt-0.5"></p>
+              <label class="mt-2 flex items-center gap-2 font-semibold text-red-800 cursor-pointer bg-red-100/80 p-2 rounded-xl">
+                <input type="checkbox" id="forceOverCapCheckbox" class="w-4 h-4 accent-red-700 rounded" />
+                <span>Autorizar cupo extra de excepción</span>
+              </label>
+            </div>
+          </div>
+        </div>
+
+        <div>
+          <label for="inputFamily" class="block text-xs font-bold uppercase tracking-wider text-stone-600 mb-1">
+            Familia o Casa <span class="text-red-600">*</span>
+          </label>
+          <input id="inputFamily" type="text" required placeholder="Ej. Familia Pérez / Sra. María"
+            class="w-full px-4 py-3 rounded-2xl border border-stone-300 text-sm font-medium focus:outline-none focus:ring-2 focus:ring-red-600" />
+        </div>
+
+        <div>
+          <label for="inputAddress" class="block text-xs font-bold uppercase tracking-wider text-stone-600 mb-1">
+            Dirección
+          </label>
+          <input id="inputAddress" type="text" placeholder="Ej. Calle 2da, casa verde..."
+            class="w-full px-4 py-3 rounded-2xl border border-stone-300 text-sm font-medium focus:outline-none focus:ring-2 focus:ring-red-600" />
+        </div>
+
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label for="inputHeadcount" class="block text-xs font-bold uppercase tracking-wider text-stone-600 mb-1">
+              Cantidad de Gente
+            </label>
+            <input id="inputHeadcount" type="number" min="0" max="500" placeholder="Ej. 6"
+              class="w-full px-4 py-3 rounded-2xl border border-stone-300 text-sm font-semibold focus:outline-none focus:ring-2 focus:ring-red-600" />
+          </div>
+
+          <div>
+            <label for="inputPhone" class="block text-xs font-bold uppercase tracking-wider text-stone-600 mb-1">
+              Teléfono (Interno)
+            </label>
+            <input id="inputPhone" type="tel" placeholder="Ej. 6681-1329"
+              class="w-full px-4 py-3 rounded-2xl border border-stone-300 text-sm font-medium focus:outline-none focus:ring-2 focus:ring-red-600" />
+          </div>
+        </div>
+
+        <div>
+          <label for="inputDate" class="block text-xs font-bold uppercase tracking-wider text-stone-600 mb-1">
+            Fecha Sugerida / Asignada (15 al 23 Dic)
+          </label>
+          <select id="inputDate"
+            class="w-full px-4 py-3 rounded-2xl border border-stone-300 text-sm font-semibold bg-white focus:outline-none focus:ring-2 focus:ring-red-600"></select>
+        </div>
+
+        <div>
+          <label for="inputNotes" class="block text-xs font-bold uppercase tracking-wider text-stone-600 mb-1">
+            Observaciones (Opcional)
+          </label>
+          <input id="inputNotes" type="text" placeholder="Ej. Fechas sugeridas 16-18..."
+            class="w-full px-4 py-3 rounded-2xl border border-stone-300 text-sm focus:outline-none focus:ring-2 focus:ring-red-600" />
+        </div>
+
+        <div class="flex gap-2.5 pt-2">
+          <button type="button" id="btnCancelModal"
+            class="flex-1 py-3 px-4 rounded-2xl border border-stone-300 text-stone-700 font-bold text-sm hover:bg-stone-100 active:scale-95 transition">
+            Cancelar
+          </button>
+          <button type="submit"
+            class="flex-[2] py-3 px-4 rounded-2xl bg-gradient-to-r from-emerald-700 to-emerald-600 hover:from-emerald-800 hover:to-emerald-700 text-white font-bold text-sm shadow-md active:scale-95 transition">
+            Guardar
+          </button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- MODAL DE CONFIRMACIÓN -->
+  <div id="confirmModal" class="fixed inset-0 z-50 hidden bg-black/60 backdrop-blur-xs flex items-center justify-center p-4">
+    <div class="bg-white w-full max-w-sm rounded-3xl p-5 shadow-2xl border border-stone-200 text-center space-y-4">
+      <div id="confirmIcon" class="w-12 h-12 rounded-full bg-red-100 text-red-700 mx-auto flex items-center justify-center text-xl font-bold">
+        !
+      </div>
+      <div>
+        <h4 id="confirmTitle" class="text-base font-bold text-stone-900">¿Eliminar registro?</h4>
+        <p id="confirmMessage" class="text-xs text-stone-600 mt-1">Esta acción no se puede deshacer.</p>
+      </div>
+      <div class="flex gap-2.5">
+        <button id="btnConfirmCancel" type="button" class="flex-1 py-2.5 rounded-xl border border-stone-300 text-stone-700 font-bold text-xs">
+          Cancelar
+        </button>
+        <button id="btnConfirmOk" type="button" class="flex-1 py-2.5 rounded-xl bg-red-600 text-white font-bold text-xs shadow-sm">
+          Sí, continuar
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL DE IMAGEN PNG PARA WHATSAPP -->
+  <div id="imageShareModal" class="fixed inset-0 z-50 hidden bg-black/70 backdrop-blur-xs flex items-center justify-center p-4">
+    <div class="bg-white w-full max-w-md rounded-3xl shadow-2xl overflow-hidden max-h-[92vh] flex flex-col">
+      <div class="bg-gradient-to-r from-red-800 to-emerald-900 px-5 py-3.5 text-white flex items-center justify-between">
+        <div>
+          <span class="text-[10px] uppercase tracking-wider text-amber-300 font-bold">Imagen para WhatsApp • Sin Teléfonos</span>
+          <h3 class="text-base font-bold">Orden de Casas y Direcciones</h3>
+        </div>
+        <button id="btnCloseImageModal" type="button" class="w-8 h-8 rounded-full bg-white/15 hover:bg-white/25 flex items-center justify-center text-white font-bold">
+          ✕
+        </button>
+      </div>
+
+      <div class="p-4 space-y-3 overflow-y-auto">
+        <div class="flex items-center justify-between gap-2 bg-stone-100 p-2 rounded-2xl">
+          <label for="imageScopeSelect" class="text-xs font-bold text-stone-700 pl-1">Vista:</label>
+          <select id="imageScopeSelect" class="flex-1 text-xs font-bold bg-white border border-stone-300 rounded-xl px-3 py-2 focus:outline-none focus:ring-2 focus:ring-red-600">
+            <option value="CURRENT">Día o vista seleccionada</option>
+            <option value="ALL_DAYS">Todos los días (15–23 Dic)</option>
+            <option value="ALL_LIST">Todas las familias/casas</option>
+          </select>
+        </div>
+
+        <div class="bg-stone-900 rounded-2xl p-2.5 flex items-center justify-center border border-stone-200">
+          <img id="generatedImagePreview" alt="Vista previa de imagen para WhatsApp"
+            class="max-h-80 w-auto rounded-xl shadow-md object-contain bg-white" />
+        </div>
+        <canvas id="shareCanvas" class="hidden"></canvas>
+
+        <div class="flex gap-2 pt-1">
+          <button type="button" id="btnDownloadImagePng"
+            class="flex-1 py-3 px-3 rounded-2xl border border-stone-300 text-stone-800 font-bold text-xs hover:bg-stone-100 active:scale-95 transition">
+            Descargar PNG
+          </button>
+          <button type="button" id="btnNativeSharePng"
+            class="flex-[1.4] py-3 px-3 rounded-2xl bg-gradient-to-r from-emerald-600 to-emerald-700 hover:from-emerald-700 hover:to-emerald-800 text-white font-bold text-xs shadow-md active:scale-95 transition">
+            Compartir a WhatsApp
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- NOTIFICACIÓN TOAST -->
+  <div id="toastContainer" class="fixed top-20 left-1/2 -translate-x-1/2 z-50 pointer-events-none w-[90%] max-w-sm space-y-2"></div>
+
+  <script>
+    (function () {
+      const STORAGE_KEY = 'posadas_senor_milagros_2026_v4';
+      const DAILY_CAP = 5;
+
+      const POSADA_DAYS = [
+        { date: '2026-12-15', num: '15', short: '15 Dic', weekday: 'Mar' },
+        { date: '2026-12-16', num: '16', short: '16 Dic', weekday: 'Mié' },
+        { date: '2026-12-17', num: '17', short: '17 Dic', weekday: 'Jue' },
+        { date: '2026-12-18', num: '18', short: '18 Dic', weekday: 'Vie' },
+        { date: '2026-12-19', num: '19', short: '19 Dic', weekday: 'Sáb' },
+        { date: '2026-12-20', num: '20', short: '20 Dic', weekday: 'Dom' },
+        { date: '2026-12-21', num: '21', short: '21 Dic', weekday: 'Lun' },
+        { date: '2026-12-22', num: '22', short: '22 Dic', weekday: 'Mar' },
+        { date: '2026-12-23', num: '23', short: '23 Dic', weekday: 'Mié' }
+      ];
+
+      // Lista manuscrita deduplicada y sin Mijail, con direcciones prellenadas donde figuran
+      const INITIAL_HANDWRITTEN_DATA = [
+        { id: 'init-1', order: 1, dayOrder: 1, family: "Flor", address: "", headcount: 0, phone: "6681-1329", date: "", notes: "" },
+        { id: 'init-2', order: 2, dayOrder: 1, family: "Ageda", address: "", headcount: 0, phone: "6667-9668", date: "2026-12-17", notes: "14-15-16 y 17, quiere 17" },
+        { id: 'init-3', order: 3, dayOrder: 1, family: "Kathia Chero", address: "Calle 2da", headcount: 0, phone: "6000-5406", date: "", notes: "" },
+        { id: 'init-4', order: 4, dayOrder: 1, family: "Mildre Mily", address: "Calle 50 Las Acacias", headcount: 0, phone: "6676-4093", date: "2026-12-16", notes: "16 - 18 - 20 y 19" },
+        { id: 'init-5', order: 5, dayOrder: 2, family: "Balbina", address: "", headcount: 0, phone: "", date: "", notes: "" },
+        { id: 'init-6', order: 6, dayOrder: 2, family: "Emilio Batista", address: "", headcount: 0, phone: "6145-4075", date: "2026-12-17", notes: "17" },
+        { id: 'init-7', order: 7, dayOrder: 3, family: "Dorila", address: "", headcount: 0, phone: "6569-0667", date: "", notes: "" },
+        { id: 'init-8', order: 8, dayOrder: 4, family: "Telma", address: "", headcount: 0, phone: "6545-9000", date: "", notes: "" },
+        { id: 'init-9', order: 9, dayOrder: 5, family: "Duncan", address: "", headcount: 0, phone: "6678-8901", date: "", notes: "" },
+        { id: 'init-10', order: 10, dayOrder: 6, family: "Edna Egas", address: "", headcount: 0, phone: "6286-1130", date: "", notes: "" },
+        { id: 'init-11', order: 11, dayOrder: 1, family: "Esilda", address: "", headcount: 0, phone: "6709-7541", date: "2026-12-18", notes: "18 Dic" },
+        { id: 'init-12', order: 12, dayOrder: 7, family: "Gloria Troch", address: "", headcount: 0, phone: "6531-4683", date: "", notes: "" },
+        { id: 'init-13', order: 13, dayOrder: 8, family: "Edgar Caballero", address: "", headcount: 0, phone: "6657-4454", date: "", notes: "" },
+        { id: 'init-14', order: 14, dayOrder: 9, family: "Janeth Martinez", address: "", headcount: 0, phone: "", date: "", notes: "" },
+        { id: 'init-15', order: 15, dayOrder: 10, family: "Dayra Nacimientos", address: "", headcount: 0, phone: "", date: "", notes: "" },
+        { id: 'init-16', order: 16, dayOrder: 11, family: "Sofia", address: "", headcount: 0, phone: "", date: "", notes: "" },
+        { id: 'init-17', order: 17, dayOrder: 12, family: "Chely", address: "", headcount: 0, phone: "", date: "", notes: "" },
+        { id: 'init-18', order: 18, dayOrder: 13, family: "Colegial calle 3ra", address: "Calle 3ra", headcount: 0, phone: "", date: "", notes: "" },
+        { id: 'init-19', order: 19, dayOrder: 14, family: "Cantabria", address: "", headcount: 0, phone: "", date: "", notes: "" }
+      ];
+
+      let housesData = [];
+      let selectedFilter = 'ALL';
+      let searchQuery = '';
+      let currentGeneratedPngDataUrl = '';
+      let currentGeneratedFilename = 'Posadas_Senor_Milagros.png';
+
+      const calendarGridEl = document.getElementById('calendarGrid');
+      const housesListEl = document.getElementById('housesList');
+      const searchInputEl = document.getElementById('searchInput');
+      const clearSearchBtnEl = document.getElementById('clearSearchBtn');
+      const formModalEl = document.getElementById('formModal');
+      const houseFormEl = document.getElementById('houseForm');
+      const inputDateEl = document.getElementById('inputDate');
+      const modalCapWarningEl = document.getElementById('modalCapWarning');
+      const forceOverCapCheckboxEl = document.getElementById('forceOverCapCheckbox');
+      const imageShareModalEl = document.getElementById('imageShareModal');
+
+      function escapeHtml(str) {
+        if (!str) return '';
+        return String(str)
+          .replace(/&/g, '&amp;')
+          .replace(/</g, '&lt;')
+          .replace(/>/g, '&gt;')
+          .replace(/"/g, '&quot;');
+      }
+
+      function showToast(message, type = 'success') {
+        try {
+          const container = document.getElementById('toastContainer');
+          if (!container) return;
+          const toast = document.createElement('div');
+          const colors = {
+            success: 'bg-emerald-800 text-white border-emerald-500',
+            warning: 'bg-amber-600 text-white border-amber-300',
+            error: 'bg-red-700 text-white border-red-400',
+            info: 'bg-stone-800 text-white border-stone-600'
+          };
+          toast.className = `${colors[type] || colors.info} px-4 py-3 rounded-2xl shadow-lg border text-xs font-semibold transition-all duration-300`;
+          toast.textContent = message;
+          container.appendChild(toast);
+          setTimeout(() => {
+            toast.style.opacity = '0';
+            setTimeout(() => toast.remove(), 250);
+          }, 2600);
+        } catch (_) {}
+      }
+
+      function showConfirmDialog({ title, message, icon = '!', okText = 'Confirmar', okColor = 'bg-red-600' }) {
+        return new Promise((resolve) => {
+          const modal = document.getElementById('confirmModal');
+          document.getElementById('confirmTitle').textContent = title;
+          document.getElementById('confirmMessage').textContent = message;
+          document.getElementById('confirmIcon').textContent = icon;
+          const okBtn = document.getElementById('btnConfirmOk');
+          const cancelBtn = document.getElementById('btnConfirmCancel');
+          okBtn.textContent = okText;
+          okBtn.className = `flex-1 py-2.5 rounded-xl ${okColor} text-white font-bold text-xs shadow-sm`;
+
+          modal.classList.remove('hidden');
+
+          const cleanup = (res) => {
+            modal.classList.add('hidden');
+            okBtn.removeEventListener('click', onOk);
+            cancelBtn.removeEventListener('click', onCancel);
+            resolve(res);
+          };
+          const onOk = () => cleanup(true);
+          const onCancel = () => cleanup(false);
+
+          okBtn.addEventListener('click', onOk);
+          cancelBtn.addEventListener('click', onCancel);
+        });
+      }
+
+      // Normaliza registros, elimina duplicados y excluye a Mijail
+      function sanitizeAndSort(list) {
+        const seen = new Set();
+        const cleaned = [];
+        const sorted = [...(Array.isArray(list) ? list : [])].sort((a, b) => {
+          const oA = typeof a.order === 'number' ? a.order : 9999;
+          const oB = typeof b.order === 'number' ? b.order : 9999;
+          if (oA !== oB) return oA - oB;
+          return String(a.family || '').localeCompare(String(b.family || ''));
+        });
+
+        for (const item of sorted) {
+          if (!item || typeof item !== 'object') continue;
+          const name = String(item.family || '').trim();
+          if (!name) continue;
+          const norm = name.toLowerCase();
+          if (norm === 'mijail') continue;
+          if (seen.has(norm)) continue;
+          seen.add(norm);
+
+          const countNum = parseInt(item.headcount, 10);
+          cleaned.push({
+            id: String(item.id || ('id-' + Math.random().toString(36).slice(2, 10))),
+            order: typeof item.order === 'number' ? item.order : cleaned.length + 1,
+            dayOrder: typeof item.dayOrder === 'number' ? item.dayOrder : cleaned.length + 1,
+            family: name,
+            address: String(item.address || '').trim(),
+            headcount: Number.isFinite(countNum) && countNum >= 0 ? countNum : 0,
+            phone: String(item.phone || '').trim(),
+            date: String(item.date || '').trim(),
+            notes: String(item.notes || '').trim()
+          });
+        }
+        return cleaned;
+      }
+
+      function saveToStorage() {
+        try {
+          localStorage.setItem(STORAGE_KEY, JSON.stringify(housesData));
+          document.getElementById('syncText').textContent = 'Guardado local activo';
+        } catch (err) {
+          console.warn('Error guardando en localStorage:', err);
+        }
+      }
+
+      function loadFromStorageOrSeed() {
+        try {
+          const raw = localStorage.getItem(STORAGE_KEY);
+          if (raw) {
+            const parsed = JSON.parse(raw);
+            if (Array.isArray(parsed) && parsed.length > 0) {
+              housesData = sanitizeAndSort(parsed);
+              saveToStorage();
+              return;
+            }
+          }
+        } catch (err) {
+          console.warn('Error leyendo localStorage:', err);
+        }
+        housesData = sanitizeAndSort(INITIAL_HANDWRITTEN_DATA);
+        saveToStorage();
+      }
+
+      function getCountByDate(dateStr, excludeId = null) {
+        return housesData.filter(h => h.date === dateStr && h.id !== excludeId).length;
+      }
+
+      function getAvailableSlots(dateStr, excludeId = null) {
+        return Math.max(0, DAILY_CAP - getCountByDate(dateStr, excludeId));
+      }
+
+      function getOrderedHousesForDate(dateStr) {
+        return housesData
+          .filter(h => h.date === dateStr)
+          .sort((a, b) => {
+            const dA = typeof a.dayOrder === 'number' ? a.dayOrder : 9999;
+            const dB = typeof b.dayOrder === 'number' ? b.dayOrder : 9999;
+            if (dA !== dB) return dA - dB;
+            return (a.family || '').localeCompare(b.family || '');
+          });
+      }
+
+      function moveHouseInDay(houseId, direction) {
+        if (selectedFilter === 'ALL' || selectedFilter === 'UNASSIGNED') return;
+        const dayHouses = getOrderedHousesForDate(selectedFilter);
+        const idx = dayHouses.findIndex(h => h.id === houseId);
+        if (idx === -1) return;
+        const targetIdx = direction === 'up' ? idx - 1 : idx + 1;
+        if (targetIdx < 0 || targetIdx >= dayHouses.length) return;
+
+        const reordered = [...dayHouses];
+        const temp = reordered[idx];
+        reordered[idx] = reordered[targetIdx];
+        reordered[targetIdx] = temp;
+
+        reordered.forEach((item, i) => {
+          const mainItem = housesData.find(h => h.id === item.id);
+          if (mainItem) mainItem.dayOrder = i + 1;
+        });
+
+        saveToStorage();
+        renderHousesList();
+        showToast(`Orden guardado: ${temp.family} ahora es #${targetIdx + 1}`, 'success');
+      }
+
+      function formatDateLabel(dateStr) {
+        if (!dateStr) return 'Sin fecha';
+        const d = POSADA_DAYS.find(item => item.date === dateStr);
+        return d ? `${d.weekday} ${d.short}` : dateStr;
+      }
+
+      function renderAll() {
+        updateKPIs();
+        renderCalendarGrid();
+        renderHousesList();
+        updateDailyCapBanner();
+      }
+
+      function updateKPIs() {
+        const totalCasas = housesData.length;
+        const totalGente = housesData.reduce((sum, h) => sum + (Number(h.headcount) || 0), 0);
+        const sinFecha = housesData.filter(h => !h.date || h.date.trim() === '').length;
+        const totalSlots = POSADA_DAYS.length * DAILY_CAP;
+        const occupiedInRange = POSADA_DAYS.reduce((acc, d) => acc + getCountByDate(d.date), 0);
+        const cuposLibres = Math.max(0, totalSlots - occupiedInRange);
+
+        document.getElementById('kpiTotalCasas').textContent = totalCasas;
+        document.getElementById('kpiTotalGente').textContent = totalGente;
+        document.getElementById('kpiCuposLibres').textContent = cuposLibres;
+
+        document.getElementById('countAll').textContent = totalCasas;
+        document.getElementById('countUnassigned').textContent = sinFecha;
+
+        const daysWithSpace = POSADA_DAYS.filter(d => getAvailableSlots(d.date) > 0).length;
+        document.getElementById('availabilitySummaryText').textContent =
+          `${daysWithSpace} de ${POSADA_DAYS.length} días tienen cupos libres (${cuposLibres} de ${totalSlots} espacios).`;
+
+        document.querySelectorAll('.filter-tab').forEach(btn => {
+          const f = btn.dataset.filter;
+          if (f === selectedFilter) {
+            btn.className = 'filter-tab py-2 px-3 rounded-xl text-xs font-bold border transition bg-red-700 text-white border-red-700';
+          } else {
+            btn.className = 'filter-tab py-2 px-3 rounded-xl text-xs font-bold border transition bg-stone-50 text-stone-700 border-stone-200 hover:bg-stone-100';
+          }
+        });
+      }
+
+      function renderCalendarGrid() {
+        calendarGridEl.innerHTML = '';
+
+        POSADA_DAYS.forEach(day => {
+          const count = getCountByDate(day.date);
+          const freeSlots = Math.max(0, DAILY_CAP - count);
+          const isSelected = selectedFilter === day.date;
+          const isFull = freeSlots === 0;
+          const isLastSlot = freeSlots === 1;
+
+          let cardClasses = 'bg-emerald-50/70 border-emerald-200 text-stone-900';
+          let badgeText = `${freeSlots} ${freeSlots === 1 ? 'libre' : 'libres'}`;
+          let badgeClasses = 'bg-emerald-600 text-white';
+
+          if (isFull) {
+            cardClasses = 'bg-red-50/80 border-red-300 text-stone-900';
+            badgeText = 'Lleno (0/5)';
+            badgeClasses = 'bg-red-600 text-white';
+          } else if (isLastSlot) {
+            cardClasses = 'bg-amber-50/90 border-amber-300 text-stone-900';
+            badgeText = '1 libre';
+            badgeClasses = 'bg-amber-500 text-white';
+          }
+
+          if (isSelected) {
+            cardClasses += ' ring-2 ring-red-700 border-red-700 shadow-sm';
+          }
+
+          const cell = document.createElement('button');
+          cell.type = 'button';
+          cell.className = `p-2.5 rounded-2xl border text-left transition active:scale-95 flex flex-col justify-between ${cardClasses}`;
+          cell.innerHTML = `
+            <div class="flex items-center justify-between gap-1">
+              <span class="text-[10px] font-bold uppercase text-stone-500">${day.weekday}</span>
+              <span class="text-[10px] font-extrabold text-stone-700">${count}/${DAILY_CAP}</span>
+            </div>
+            <div class="my-1 flex items-baseline gap-1">
+              <span class="text-base font-extrabold leading-none text-stone-900">${day.num}</span>
+              <span class="text-[11px] font-semibold text-stone-500">Dic</span>
+            </div>
+            <span class="inline-block text-center text-[10px] font-bold px-1.5 py-0.5 rounded-lg ${badgeClasses}">
+              ${badgeText}
+            </span>
+          `;
+
+          cell.addEventListener('click', () => {
+            selectedFilter = (selectedFilter === day.date) ? 'ALL' : day.date;
+            renderAll();
+          });
+
+          calendarGridEl.appendChild(cell);
+        });
+      }
+
+      function updateDailyCapBanner() {
+        const banner = document.getElementById('dailyCapAlertBanner');
+        const msg = document.getElementById('dailyCapAlertMsg');
+
+        if (selectedFilter !== 'ALL' && selectedFilter !== 'UNASSIGNED') {
+          const count = getCountByDate(selectedFilter);
+          if (count >= DAILY_CAP) {
+            const d = POSADA_DAYS.find(item => item.date === selectedFilter);
+            msg.textContent = `El ${d ? d.short : selectedFilter} ya alcanzó el tope de ${DAILY_CAP} casas. Selecciona otro día con cupos disponibles.`;
+            banner.classList.remove('hidden');
+            return;
+          }
+        }
+        banner.classList.add('hidden');
+      }
+
+      function renderHousesList() {
+        const isSpecificDay = selectedFilter !== 'ALL' && selectedFilter !== 'UNASSIGNED';
+        const orderHintEl = document.getElementById('orderHintText');
+        const dayImageBtn = document.getElementById('btnDayImageShare');
+        const assignDayBtn = document.getElementById('btnAssignToDay');
+        const resetBtn = document.getElementById('btnResetFilter');
+        const headingEl = document.getElementById('listHeading');
+
+        let filtered = [];
+
+        if (isSpecificDay) {
+          filtered = getOrderedHousesForDate(selectedFilter);
+          orderHintEl.classList.remove('hidden');
+          dayImageBtn.classList.remove('hidden');
+          assignDayBtn.classList.remove('hidden');
+          resetBtn.classList.remove('hidden');
+          const d = POSADA_DAYS.find(item => item.date === selectedFilter);
+          const free = getAvailableSlots(selectedFilter);
+          headingEl.textContent = `${d ? `${d.weekday} ${d.short}` : selectedFilter} • ${free} ${free === 1 ? 'cupo libre' : 'cupos libres'}`;
+        } else if (selectedFilter === 'UNASSIGNED') {
+          filtered = housesData.filter(h => !h.date || h.date.trim() === '');
+          orderHintEl.classList.add('hidden');
+          dayImageBtn.classList.add('hidden');
+          assignDayBtn.classList.add('hidden');
+          resetBtn.classList.remove('hidden');
+          headingEl.textContent = 'Pendientes por Asignar Fecha';
+        } else {
+          filtered = [...housesData];
+          orderHintEl.classList.add('hidden');
+          dayImageBtn.classList.add('hidden');
+          assignDayBtn.classList.add('hidden');
+          resetBtn.classList.add('hidden');
+          headingEl.textContent = 'Todas las Familias y Casas';
+        }
+
+        if (searchQuery.trim() !== '') {
+          const q = searchQuery.toLowerCase().trim();
+          filtered = filtered.filter(h =>
+            (h.family && h.family.toLowerCase().includes(q)) ||
+            (h.address && h.address.toLowerCase().includes(q)) ||
+            (h.phone && h.phone.toLowerCase().includes(q)) ||
+            (h.notes && h.notes.toLowerCase().includes(q))
+          );
+        }
+
+        document.getElementById('filteredCountBadge').textContent = `${filtered.length}`;
+
+        if (filtered.length === 0) {
+          housesListEl.innerHTML = `
+            <div class="bg-white rounded-3xl p-7 text-center border border-stone-200/80 shadow-xs">
+              <p class="text-sm font-bold text-stone-700">No hay casas en esta vista</p>
+              <p class="text-xs text-stone-500 mt-1">Toca "+ Registrar Casa" para anotar una familia o elige otro día.</p>
+            </div>
+          `;
+          return;
+        }
+
+        housesListEl.innerHTML = '';
+
+        filtered.forEach((item, index) => {
+          const hasDate = item.date && item.date.trim() !== '';
+          const hasPhone = item.phone && item.phone.trim() !== '';
+          const hasAddress = item.address && item.address.trim() !== '';
+          const cleanPhone = hasPhone ? item.phone.replace(/[^0-9]/g, '') : '';
+          const canReorder = isSpecificDay && searchQuery.trim() === '';
+          const peopleCount = Number(item.headcount) || 0;
+
+          const card = document.createElement('article');
+          card.className = 'bg-white rounded-2xl p-3.5 border border-stone-200/90 shadow-xs transition';
+
+          const seqBadge = isSpecificDay
+            ? `<span class="inline-flex items-center justify-center w-6 h-6 rounded-full text-xs font-extrabold bg-red-700 text-white mr-2 shrink-0">${index + 1}</span>`
+            : `<span class="inline-flex items-center justify-center min-w-6 h-6 px-1.5 rounded-full text-xs font-extrabold bg-stone-200 text-stone-800 mr-2 shrink-0">${index + 1}</span>`;
+
+          const dateBadge = hasDate
+            ? `<span class="inline-flex items-center px-2 py-0.5 rounded-full text-[11px] font-bold bg-emerald-100 text-emerald-800">${escapeHtml(formatDateLabel(item.date))}</span>`
+            : `<span class="inline-flex items-center px-2 py-0.5 rounded-full text-[11px] font-semibold bg-amber-100 text-amber-800">Sin fecha</span>`;
+
+          const peopleBadge = peopleCount > 0
+            ? `<span class="inline-flex items-center px-2 py-0.5 rounded-full text-[11px] font-bold bg-amber-100 text-amber-900 ml-1">${peopleCount} ${peopleCount === 1 ? 'persona' : 'personas'}</span>`
+            : '';
+
+          const orderControls = canReorder
+            ? `<div class="flex flex-col gap-1 mr-1 shrink-0">
+                 <button type="button" data-action="move-up" data-id="${item.id}" ${index === 0 ? 'disabled' : ''}
+                   class="w-7 h-7 rounded-lg flex items-center justify-center text-xs font-extrabold ${index === 0 ? 'bg-stone-100 text-stone-300' : 'bg-emerald-100 hover:bg-emerald-200 text-emerald-900 active:scale-95'}">▲</button>
+                 <button type="button" data-action="move-down" data-id="${item.id}" ${index === filtered.length - 1 ? 'disabled' : ''}
+                   class="w-7 h-7 rounded-lg flex items-center justify-center text-xs font-extrabold ${index === filtered.length - 1 ? 'bg-stone-100 text-stone-300' : 'bg-emerald-100 hover:bg-emerald-200 text-emerald-900 active:scale-95'}">▼</button>
+               </div>`
+            : '';
+
+          const addressHtml = hasAddress
+            ? `<div class="mt-1 text-xs font-semibold text-stone-700">Dir: ${escapeHtml(item.address)}</div>`
+            : `<div class="mt-1 text-xs text-stone-400 italic">Sin dirección</div>`;
+
+          const phoneHtml = hasPhone
+            ? `<a href="tel:${cleanPhone}" class="inline-flex items-center gap-1 mt-1.5 mr-1.5 px-2.5 py-1 rounded-xl bg-stone-100 hover:bg-stone-200 text-stone-700 text-xs font-medium">
+                 Tel: ${escapeHtml(item.phone)}
+               </a>`
+            : '';
+
+          const notesHtml = item.notes
+            ? `<span class="inline-block mt-1.5 text-[11px] text-stone-600 bg-amber-50/80 border border-amber-200/70 rounded-xl px-2 py-0.5">${escapeHtml(item.notes)}</span>`
+            : '';
+
+          card.innerHTML = `
+            <div class="flex items-start justify-between gap-2">
+              ${orderControls}
+              <div class="flex-1 min-w-0">
+                <div class="mb-1 flex flex-wrap items-center">${dateBadge}${peopleBadge}</div>
+                <h3 class="text-base font-extrabold text-stone-900 flex items-center truncate">
+                  ${seqBadge}
+                  <span class="truncate">${escapeHtml(item.family)}</span>
+                </h3>
+                ${addressHtml}
+                <div class="flex flex-wrap items-center">${phoneHtml}${notesHtml}</div>
+              </div>
+              <div class="flex flex-col gap-1.5 shrink-0">
+                <button type="button" data-action="edit" data-id="${item.id}" title="Editar"
+                  class="p-2 rounded-xl bg-stone-100 hover:bg-amber-100 text-stone-700 hover:text-amber-900 active:scale-95 transition">
+                  <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z"/>
+                  </svg>
+                </button>
+                <button type="button" data-action="delete" data-id="${item.id}" title="Eliminar"
+                  class="p-2 rounded-xl bg-stone-100 hover:bg-red-100 text-stone-500 hover:text-red-700 active:scale-95 transition">
+                  <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"/>
+                  </svg>
+                </button>
+              </div>
+            </div>
+          `;
+
+          housesListEl.appendChild(card);
+        });
+      }
+
+      function populateDateSelect(currentDateValue = '', editingId = null) {
+        inputDateEl.innerHTML = '';
+
+        const optEmpty = document.createElement('option');
+        optEmpty.value = '';
+        optEmpty.textContent = 'Sin fecha asignada';
+        inputDateEl.appendChild(optEmpty);
+
+        POSADA_DAYS.forEach(day => {
+          const free = getAvailableSlots(day.date, editingId);
+          const count = DAILY_CAP - free;
+          const opt = document.createElement('option');
+          opt.value = day.date;
+          opt.textContent = free === 0
+            ? `${day.weekday} ${day.short} — LLENO (${count}/${DAILY_CAP})`
+            : `${day.weekday} ${day.short} — ${free} ${free === 1 ? 'libre' : 'libres'} (${count}/${DAILY_CAP})`;
+          inputDateEl.appendChild(opt);
+        });
+
+        inputDateEl.value = currentDateValue || '';
+        checkModalDailyCap();
+      }
+
+      function checkModalDailyCap() {
+        const selectedDate = inputDateEl.value;
+        const editingId = document.getElementById('entryId').value || null;
+        forceOverCapCheckboxEl.checked = false;
+
+        if (!selectedDate) {
+          modalCapWarningEl.classList.add('hidden');
+          return;
+        }
+
+        const count = getCountByDate(selectedDate, editingId);
+        if (count >= DAILY_CAP) {
+          const d = POSADA_DAYS.find(item => item.date === selectedDate);
+          document.getElementById('modalCapWarningText').textContent =
+            `El ${d ? d.short : selectedDate} ya tiene ${count} de ${DAILY_CAP} casas. El tope diario es 5 casas.`;
+          modalCapWarningEl.classList.remove('hidden');
+        } else {
+          modalCapWarningEl.classList.add('hidden');
+        }
+      }
+
+      function openFormModal(item = null, forcedDate = null) {
+        document.getElementById('modalTitle').textContent = item ? 'Editar Casa / Familia' : 'Registrar Casa / Familia';
+        document.getElementById('entryId').value = item ? item.id : '';
+        document.getElementById('inputFamily').value = item ? (item.family || '') : '';
+        document.getElementById('inputAddress').value = item ? (item.address || '') : '';
+        document.getElementById('inputHeadcount').value = item && item.headcount ? item.headcount : '';
+        document.getElementById('inputPhone').value = item ? (item.phone || '') : '';
+        document.getElementById('inputNotes').value = item ? (item.notes || '') : '';
+
+        const defaultDate = item
+          ? (item.date || '')
+          : (forcedDate !== null ? forcedDate : ((selectedFilter !== 'ALL' && selectedFilter !== 'UNASSIGNED') ? selectedFilter : ''));
+
+        populateDateSelect(defaultDate, item ? item.id : null);
+        formModalEl.classList.remove('hidden');
+        setTimeout(() => document.getElementById('inputFamily').focus(), 60);
+      }
+
+      function closeFormModal() {
+        formModalEl.classList.add('hidden');
+      }
+
+      houseFormEl.addEventListener('submit', (e) => {
+        e.preventDefault();
+
+        const id = document.getElementById('entryId').value.trim();
+        const family = document.getElementById('inputFamily').value.trim();
+        const address = document.getElementById('inputAddress').value.trim();
+        const headcountRaw = parseInt(document.getElementById('inputHeadcount').value, 10);
+        const headcount = Number.isFinite(headcountRaw) && headcountRaw >= 0 ? headcountRaw : 0;
+        const phone = document.getElementById('inputPhone').value.trim();
+        const date = inputDateEl.value;
+        const notes = document.getElementById('inputNotes').value.trim();
+
+        if (!family) {
+          showToast('Escribe el nombre de la familia o casa', 'warning');
+          return;
+        }
+
+        if (date) {
+          const countOnDate = getCountByDate(date, id || null);
+          if (countOnDate >= DAILY_CAP && !forceOverCapCheckboxEl.checked) {
+            showToast(`Tope diario alcanzado (${countOnDate}/${DAILY_CAP}). Marca excepción o elige otro día.`, 'error');
+            modalCapWarningEl.classList.remove('hidden');
+            return;
+          }
+        }
+
+        if (id) {
+          const existing = housesData.find(h => h.id === id);
+          if (existing) {
+            existing.family = family;
+            existing.address = address;
+            existing.headcount = headcount;
+            existing.phone = phone;
+            existing.date = date;
+            existing.notes = notes;
+            if (date && !existing.dayOrder) {
+              existing.dayOrder = getOrderedHousesForDate(date).length + 1;
+            }
+          }
+          showToast('Registro actualizado', 'success');
+        } else {
+          const nextOrder = housesData.length > 0
+            ? Math.max(...housesData.map(h => typeof h.order === 'number' ? h.order : 0)) + 1
+            : 1;
+          housesData.push({
+            id: 'house-' + Date.now() + '-' + Math.random().toString(36).slice(2, 6),
+            family,
+            address,
+            headcount,
+            phone,
+            date,
+            notes,
+            order: nextOrder,
+            dayOrder: date ? getOrderedHousesForDate(date).length + 1 : nextOrder
+          });
+          showToast('Casa registrada', 'success');
+        }
+
+        housesData = sanitizeAndSort(housesData);
+        saveToStorage();
+        renderAll();
+        closeFormModal();
+      });
+
+      housesListEl.addEventListener('click', async (e) => {
+        const btn = e.target.closest('button[data-action]');
+        if (!btn || btn.disabled) return;
+        const action = btn.dataset.action;
+        const id = btn.dataset.id;
+        const item = housesData.find(h => h.id === id);
+        if (!item) return;
+
+        if (action === 'move-up') {
+          moveHouseInDay(id, 'up');
+        } else if (action === 'move-down') {
+          moveHouseInDay(id, 'down');
+        } else if (action === 'edit') {
+          openFormModal(item);
+        } else if (action === 'delete') {
+          const ok = await showConfirmDialog({
+            title: `¿Eliminar a "${item.family}"?`,
+            message: 'Se eliminará este registro de la lista.',
+            icon: '✕',
+            okText: 'Eliminar',
+            okColor: 'bg-red-600'
+          });
+          if (ok) {
+            housesData = housesData.filter(h => h.id !== id);
+            saveToStorage();
+            renderAll();
+            showToast('Registro eliminado', 'info');
+          }
+        }
+      });
+
+      // Construye filas para listas compartidas: SIN teléfonos, con posición, familia y dirección debajo
+      function getSharedEntriesForCurrentView() {
+        const isSpecificDay = selectedFilter !== 'ALL' && selectedFilter !== 'UNASSIGNED';
+        if (isSpecificDay) {
+          const d = POSADA_DAYS.find(item => item.date === selectedFilter);
+          const list = getOrderedHousesForDate(selectedFilter);
+          return {
+            title: `POSADA ${d ? d.short.toUpperCase() : selectedFilter}`,
+            subtitle: `${d ? d.weekday : ''} • ${list.length}/${DAILY_CAP} casas`,
+            fileBase: `Posada_${selectedFilter}`,
+            entries: list.map((h, idx) => ({
+              pos: idx + 1,
+              family: h.family,
+              address: h.address || 'Dirección por confirmar'
+            }))
+          };
+        }
+        if (selectedFilter === 'UNASSIGNED') {
+          const list = housesData.filter(h => !h.date || h.date.trim() === '');
+          return {
+            title: 'FAMILIAS SIN FECHA ASIGNADA',
+            subtitle: 'Posadas Señor de Los Milagros',
+            fileBase: 'Posadas_Sin_Fecha',
+            entries: list.map((h, idx) => ({
+              pos: idx + 1,
+              family: h.family,
+              address: h.address || 'Dirección por confirmar'
+            }))
+          };
+        }
+        return {
+          title: 'POSADAS SEÑOR DE LOS MILAGROS',
+          subtitle: '15 al 23 de Diciembre • Orden de Casas y Direcciones',
+          fileBase: 'Posadas_Senor_Milagros',
+          entries: housesData.map((h, idx) => ({
+            pos: idx + 1,
+            family: h.family,
+            address: h.address || 'Dirección por confirmar'
+          }))
+        };
+      }
+
+      // Descarga lista compartible limpia (.txt) sin teléfonos: posición, familia y dirección debajo
+      document.getElementById('btnDownloadSharedList').addEventListener('click', () => {
+        const view = getSharedEntriesForCurrentView();
+        if (view.entries.length === 0) {
+          showToast('No hay casas en esta vista para descargar', 'warning');
+          return;
+        }
+        const lines = [
+          view.title,
+          view.subtitle,
+          '----------------------------------------'
+        ];
+        view.entries.forEach(entry => {
+          lines.push(`${entry.pos}. ${entry.family}`);
+          lines.push(`   ${entry.address}`);
+          lines.push('');
+        });
+
+        const blob = new Blob([lines.join('\n')], { type: 'text/plain;charset=utf-8;' });
+        const url = URL.createObjectURL(blob);
+        const link = document.createElement('a');
+        link.href = url;
+        link.download = `${view.fileBase}_Compartir.txt`;
+        document.body.appendChild(link);
+        link.click();
+        document.body.removeChild(link);
+        URL.revokeObjectURL(url);
+        showToast('Lista compartible descargada (sin teléfonos)', 'success');
+      });
+
+      // Genera imagen PNG para WhatsApp: sin teléfonos, con número de orden, familia y dirección debajo
+      function buildWhatsAppImage(scope = 'CURRENT') {
+        const canvas = document.getElementById('shareCanvas');
+        const ctx = canvas.getContext('2d');
+        const isSpecificDay = selectedFilter !== 'ALL' && selectedFilter !== 'UNASSIGNED';
+
+        let headerTitle = 'POSADAS SEÑOR DE LOS MILAGROS';
+        let subTitle = '15 al 23 de Diciembre • Casas y Direcciones';
+        let rows = [];
+
+        if (scope === 'CURRENT' && isSpecificDay) {
+          const d = POSADA_DAYS.find(item => item.date === selectedFilter);
+          const dayHouses = getOrderedHousesForDate(selectedFilter);
+          headerTitle = `POSADA ${d ? d.short.toUpperCase() : selectedFilter}`;
+          subTitle = `${d ? d.weekday : ''} • ${dayHouses.length}/${DAILY_CAP} casas`;
+          if (dayHouses.length === 0) {
+            rows.push({ main: 'Sin casas asignadas aún', sub: 'Cupos disponibles' });
+          } else {
+            dayHouses.forEach((h, i) => {
+              rows.push({
+                main: `${i + 1}. ${h.family}`,
+                sub: h.address || 'Dirección por confirmar'
+              });
+            });
+          }
+          currentGeneratedFilename = `Posada_${selectedFilter}.png`;
+        } else if (scope === 'ALL_DAYS') {
+          headerTitle = 'ITINERARIO DE POSADAS';
+          subTitle = '15 al 23 de Diciembre • Orden, Familia y Dirección';
+          POSADA_DAYS.forEach(d => {
+            const dayHouses = getOrderedHousesForDate(d.date);
+            if (dayHouses.length > 0) {
+              dayHouses.forEach((h, idx) => {
+                rows.push({
+                  main: `${idx + 1}. ${h.family} (${d.short})`,
+                  sub: h.address || 'Dirección por confirmar'
+                });
+              });
+            }
+          });
+          if (rows.length === 0) {
+            rows.push({ main: 'Sin casas asignadas por día aún', sub: 'Asigna fechas en el calendario' });
+          }
+          currentGeneratedFilename = 'Itinerario_Posadas_15_23_Dic.png';
+        } else {
+          const list = (scope === 'CURRENT' && selectedFilter === 'UNASSIGNED')
+            ? housesData.filter(h => !h.date || h.date.trim() === '')
+            : housesData;
+          headerTitle = (scope === 'CURRENT' && selectedFilter === 'UNASSIGNED')
+            ? 'FAMILIAS SIN FECHA'
+            : 'LISTA DE CASAS Y DIRECCIONES';
+          subTitle = `Posadas Señor de Los Milagros • ${list.length} casas`;
+          list.forEach((h, i) => {
+            rows.push({
+              main: `${i + 1}. ${h.family}`,
+              sub: h.address || 'Dirección por confirmar'
+            });
+          });
+          currentGeneratedFilename = 'Casas_Direcciones_Posadas.png';
+        }
+
+        const width = 800;
+        const topH = 156;
+        const rowH = 74;
+        const footH = 58;
+        const height = Math.max(360, topH + rows.length * rowH + footH + 18);
+
+        canvas.width = width;
+        canvas.height = height;
+
+        ctx.fillStyle = '#faf7f2';
+        ctx.fillRect(0, 0, width, height);
+
+        const grad = ctx.createLinearGradient(0, 0, width, topH);
+        grad.addColorStop(0, '#991b1b');
+        grad.addColorStop(1, '#065f46');
+        ctx.fillStyle = grad;
+        ctx.fillRect(0, 0, width, topH);
+
+        ctx.fillStyle = '#fbbf24';
+        ctx.fillRect(0, topH - 6, width, 6);
+
+        ctx.fillStyle = '#fde68a';
+        ctx.font = 'bold 16px Inter, sans-serif';
+        ctx.fillText('VILLANCICOS • SEÑOR DE LOS MILAGROS', 36, 40);
+
+        ctx.fillStyle = '#ffffff';
+        ctx.font = 'bold 28px Inter, sans-serif';
+        ctx.fillText(truncateText(ctx, headerTitle, width - 72), 36, 82);
+
+        ctx.fillStyle = '#ecfdf5';
+        ctx.font = '600 17px Inter, sans-serif';
+        ctx.fillText(truncateText(ctx, subTitle, width - 72), 36, 118);
+
+        let y = topH + 18;
+        rows.forEach(row => {
+          ctx.fillStyle = '#ffffff';
+          ctx.strokeStyle = '#e7e5e4';
+          ctx.lineWidth = 2;
+          roundRect(ctx, 32, y, width - 64, rowH - 10, 16);
+          ctx.fill();
+          ctx.stroke();
+
+          ctx.fillStyle = '#1c1917';
+          ctx.font = 'bold 21px Inter, sans-serif';
+          ctx.fillText(truncateText(ctx, row.main, width - 108), 52, y + 28);
+
+          ctx.fillStyle = '#57534e';
+          ctx.font = '500 16px Inter, sans-serif';
+          ctx.fillText(truncateText(ctx, row.sub, width - 108), 52, y + 52);
+
+          y += rowH;
+        });
+
+        ctx.fillStyle = '#78716c';
+        ctx.font = '600 14px Inter, sans-serif';
+        ctx.fillText('Posadas Señor de Los Milagros • 15 al 23 de Diciembre', 36, height - 20);
+
+        currentGeneratedPngDataUrl = canvas.toDataURL('image/png');
+        document.getElementById('generatedImagePreview').src = currentGeneratedPngDataUrl;
+      }
+
+      function roundRect(ctx, x, y, w, h, r) {
+        ctx.beginPath();
+        ctx.moveTo(x + r, y);
+        ctx.arcTo(x + w, y, x + w, y + h, r);
+        ctx.arcTo(x + w, y + h, x, y + h, r);
+        ctx.arcTo(x, y + h, x, y, r);
+        ctx.arcTo(x, y, x + w, y, r);
+        ctx.closePath();
+      }
+
+      function truncateText(ctx, text, maxWidth) {
+        if (ctx.measureText(text).width <= maxWidth) return text;
+        let t = text;
+        while (t.length > 0 && ctx.measureText(t + '…').width > maxWidth) {
+          t = t.slice(0, -1);
+        }
+        return t + '…';
+      }
+
+      function openImageShareModal(preferredScope = null) {
+        const sel = document.getElementById('imageScopeSelect');
+        if (preferredScope) {
+          sel.value = preferredScope;
+        } else {
+          const isSpecificDay = selectedFilter !== 'ALL' && selectedFilter !== 'UNASSIGNED';
+          sel.value = isSpecificDay ? 'CURRENT' : 'ALL_DAYS';
+        }
+        buildWhatsAppImage(sel.value);
+        imageShareModalEl.classList.remove('hidden');
+      }
+
+      document.getElementById('btnShareWhatsAppImage').addEventListener('click', () => openImageShareModal());
+      document.getElementById('btnDayImageShare').addEventListener('click', () => openImageShareModal('CURRENT'));
+      document.getElementById('btnCloseImageModal').addEventListener('click', () => imageShareModalEl.classList.add('hidden'));
+      document.getElementById('imageScopeSelect').addEventListener('change', (e) => buildWhatsAppImage(e.target.value));
+
+      document.getElementById('btnDownloadImagePng').addEventListener('click', () => {
+        if (!currentGeneratedPngDataUrl) return;
+        const link = document.createElement('a');
+        link.href = currentGeneratedPngDataUrl;
+        link.download = currentGeneratedFilename;
+        document.body.appendChild(link);
+        link.click();
+        document.body.removeChild(link);
+        showToast('Imagen PNG descargada', 'success');
+      });
+
+      document.getElementById('btnNativeSharePng').addEventListener('click', async () => {
+        if (!currentGeneratedPngDataUrl) return;
+        try {
+          const res = await fetch(currentGeneratedPngDataUrl);
+          const blob = await res.blob();
+          const file = new File([blob], currentGeneratedFilename, { type: 'image/png' });
+          if (navigator.canShare && navigator.canShare({ files: [file] })) {
+            await navigator.share({
+              files: [file],
+              title: 'Posadas Señor de Los Milagros',
+              text: 'Posadas Señor de Los Milagros'
+            });
+            showToast('Imagen compartida', 'success');
+          } else {
+            const link = document.createElement('a');
+            link.href = currentGeneratedPngDataUrl;
+            link.download = currentGeneratedFilename;
+            document.body.appendChild(link);
+            link.click();
+            document.body.removeChild(link);
+            window.open('https://wa.me/', '_blank', 'noopener,noreferrer');
+            showToast('PNG descargada; adjúntala en WhatsApp', 'info');
+          }
+        } catch (err) {
+          if (err && err.name !== 'AbortError') {
+            showToast('Usa "Descargar PNG" para enviar la imagen', 'warning');
+          }
+        }
+      });
+
+      document.getElementById('btnRestoreInitial').addEventListener('click', async () => {
+        const ok = await showConfirmDialog({
+          title: '¿Restaurar familias faltantes?',
+          message: 'Se agregarán solo las familias de la lista manuscrita que no estén en tu lista actual.',
+          icon: '+',
+          okText: 'Restaurar',
+          okColor: 'bg-emerald-700'
+        });
+        if (!ok) return;
+
+        const existingNames = new Set(housesData.map(h => h.family.toLowerCase().trim()));
+        let added = 0;
+        INITIAL_HANDWRITTEN_DATA.forEach((item, idx) => {
+          if (!existingNames.has(item.family.toLowerCase().trim())) {
+            housesData.push({ ...item, id: 'restored-' + Date.now() + '-' + idx });
+            added++;
+          }
+        });
+
+        if (added > 0) {
+          housesData = sanitizeAndSort(housesData);
+          saveToStorage();
+          renderAll();
+          showToast(`Se restauraron ${added} familias`, 'success');
+        } else {
+          showToast('Ya están todas las familias originales', 'info');
+        }
+      });
+
+      document.getElementById('btnOpenAddModal').addEventListener('click', () => openFormModal(null));
+      document.getElementById('btnAssignToDay').addEventListener('click', () => {
+        if (selectedFilter !== 'ALL' && selectedFilter !== 'UNASSIGNED') {
+          openFormModal(null, selectedFilter);
+        }
+      });
+      document.getElementById('btnCloseModal').addEventListener('click', closeFormModal);
+      document.getElementById('btnCancelModal').addEventListener('click', closeFormModal);
+      inputDateEl.addEventListener('change', checkModalDailyCap);
+
+      document.querySelectorAll('.filter-tab').forEach(btn => {
+        btn.addEventListener('click', () => {
+          selectedFilter = btn.dataset.filter;
+          renderAll();
+        });
+      });
+
+      document.getElementById('btnResetFilter').addEventListener('click', () => {
+        selectedFilter = 'ALL';
+        renderAll();
+      });
+
+      searchInputEl.addEventListener('input', (e) => {
+        searchQuery = e.target.value;
+        clearSearchBtnEl.classList.toggle('hidden', searchQuery.trim() === '');
+        renderHousesList();
+      });
+
+      clearSearchBtnEl.addEventListener('click', () => {
+        searchQuery = '';
+        searchInputEl.value = '';
+        clearSearchBtnEl.classList.add('hidden');
+        renderHousesList();
+      });
+
+      // Arranque inmediato con persistencia local
+      loadFromStorageOrSeed();
+      renderAll();
+    })();
+  </script>
+</body>
+</html>
